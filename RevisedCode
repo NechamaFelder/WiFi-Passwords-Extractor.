@@ -1,0 +1,31 @@
+import subprocess
+
+def save_profiles_to_file(filename="wifi_passwords.txt"):
+    # Step 1: Get the network profiles
+    data = subprocess.check_output(['netsh', 'wlan', 'show', 'profiles']).decode('utf-8', errors="backslashreplace").split('\n')
+    profiles = [i.split(":")[1][1:-1] for i in data if "All User Profile" in i]
+
+    # Step 2: Open a file in 'write' mode
+    with open(filename, "w") as f:
+        f.write("{:<30}|  {:<}\n".format("SSID", "Password"))
+        f.write("-" * 50 + "\n")
+
+        for i in profiles:
+            try:
+                # Step 3: Get the key for each profile
+                results = subprocess.check_output(['netsh', 'wlan', 'show', 'profile', i, 'key=clear']).decode('utf-8', errors="backslashreplace").split('\n')
+                results = [b.split(":")[1][1:-1] for b in results if "Key Content" in b]
+                
+                try:
+                    # Write the network name and password to the file
+                    f.write("{:<30}|  {:<}\n".format(i, results[0]))
+                except IndexError:
+                    # If no password (open network)
+                    f.write("{:<30}|  {:<}\n".format(i, ""))
+            except subprocess.CalledProcessError:
+                f.write("{:<30}|  {:<}\n".format(i, "ENCODING ERROR"))
+    
+    print(f"Done! All passwords have been saved to {filename}")
+
+if __name__ == "__main__":
+    save_profiles_to_file()
