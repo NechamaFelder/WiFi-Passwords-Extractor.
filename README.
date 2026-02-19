@@ -1,0 +1,46 @@
+Setup:
+import subprocess: This module allows Python to run system commands (like the ones you type into Command Prompt/CMD) and get the output back.
+
+def print_profiles():: Defines the main function where the logic lives.
+
+Step 1: Getting the Network Names
+data = subprocess.check_output(['netsh', 'wlan', 'show', 'profiles'])...:
+
+It runs the command netsh wlan show profiles, which lists every Wi-Fi network the computer has ever connected to.
+
+.decode('utf-8', ...) converts the raw bytes from the system into readable text.
+
+.split('\n') turns that big block of text into a list of individual lines.
+
+profiles = [i.split(":")[1][1:-1] for i in data if "All User Profile" in i]:
+
+This is a "list comprehension." It looks through the lines for "All User Profile" (where the Wi-Fi name is hidden) and slices the string to extract just the SSID (Network Name).
+
+Step 2: Retrieving the Passwords
+for i in profiles:: This loops through every Wi-Fi name found in Step 1.
+
+results = subprocess.check_output(['netsh', 'wlan', 'show', 'profile', i, 'key=clear'])...:
+
+This is the "magic" line. It runs a command for the specific network i.
+
+The argument key=clear tells Windows: "Show me the password in plain text."
+
+results = [b.split(":")[1][1:-1] for b in results if "Key Content" in b]:
+
+It searches the result for the line "Key Content," which is where Windows stores the actual password. It extracts just the password string.
+
+Step 3: Formatting the Output
+print ("{:<30}| {:<}".format(i, results[0])):
+
+This prints the Network Name on the left (padded to 30 spaces) and the password on the right.
+
+except IndexError:: If a network is open (no password), results[0] won't exist. This catch ensures the script doesn't crash and just prints a blank space instead.
+
+except subprocess.CalledProcessError:: This handles cases where the system blocks the request or there's a weird character encoding issue.
+
+The Trigger
+if __name__ == "__main__":: This ensures that if you run this script directly, it executes the print_profiles() function.
+
+!!!!!
+Important Note
+This script only works on Windows because it relies on the netsh utility. Also, it requires the script to have sufficient permissions to read system profiles.
